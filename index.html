@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05070f">
+<title>ZaquiWeather v1 — Calm Weather, No Drama</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"ZaquiWeather","short_name":"ZaquiWeather","start_url":".","display":"standalone","background_color":"%2305070f","theme_color":"%2305070f","icons":[]}'>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#05070f;color:#eaf6ff;overflow-x:hidden}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55}
+header,.wrap,footer{position:relative;z-index:1}
+header{padding:20px;text-align:center;background:linear-gradient(135deg,rgba(0,26,51,.92),rgba(26,0,17,.92));border-bottom:3px solid #00cfff}
+.logo{font-size:clamp(30px,7vw,56px);font-weight:900;letter-spacing:2px;position:relative;display:inline-block;text-shadow:3px 0 #ff004c,-3px 0 #00cfff;animation:glitch 3s infinite}
+@keyframes glitch{0%,92%{transform:none}94%{transform:translate(2px,-1px) skewX(3deg)}96%{transform:translate(-2px,1px)}98%{transform:none}}
+.tag{color:#9fd8ff}.wrap{max-width:1000px;margin:auto;padding:16px}
+.search,.favs,.toggles{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.search input{flex:1;min-width:170px;padding:14px;font-size:18px;border-radius:12px;border:2px solid #00cfff;background:#0a1226;color:#fff}
+button{padding:12px 16px;font-size:16px;border-radius:12px;border:0;background:#00cfff;color:#00131f;font-weight:800;cursor:pointer}
+button.alt{background:#ff004c;color:#fff}button.ghost{background:#0e1a33;color:#bfe9ff;border:1px solid #00cfff}
+.card{background:rgba(10,18,38,.94);border:1px solid #17365e;border-radius:16px;padding:18px;margin:14px 0}
+.big{font-size:clamp(54px,13vw,100px);font-weight:900;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.stat{background:#0e1a33;border-radius:12px;padding:14px}.stat b{font-size:25px;display:block}.muted{color:#9fb8cc}
+.alert{border-left:8px solid #ffcc00}.alert.severe{border-left-color:#ff004c}.ok{border-left:8px solid #00e676}
+.storm{background:linear-gradient(135deg,#13294d,#3d0a24);border:2px solid #ffcc00;text-align:center;font-size:19px}
+.hourly{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}.hour{min-width:94px;background:#0e1a33;border-radius:12px;padding:12px;text-align:center}
+.day{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 4px;border-bottom:1px solid #17365e;font-size:17px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px}.bar{flex:1;background:linear-gradient(#00cfff,#ff004c);border-radius:4px 4px 0 0;min-height:3px}
+a{color:#00cfff}footer{text-align:center;color:#7d97ad;padding:24px;line-height:1.6}
+a.twc{display:inline-flex;align-items:center;gap:8px;padding:14px 20px;font-size:18px;border-radius:12px;background:linear-gradient(135deg,#0033a0,#00cfff);color:#fff;font-weight:900;text-decoration:none;border:2px solid #7ddcff;box-shadow:0 0 18px rgba(0,207,255,.45)}
+a.twc:hover{filter:brightness(1.15)}
+body.simple{font-size:22px}body.simple .detail{display:none}body.simple .big{font-size:120px}
+#langScreen{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 20%,#0a1e42,#05070f 70%);display:none;overflow:auto;padding:28px 18px;text-align:center}#langScreen.show{display:block}.langGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;max-width:900px;margin:26px auto}.langGrid button{padding:24px 12px;font-size:21px;line-height:1.35;background:#0e1a33;color:#eaf6ff;border:2px solid #00cfff}.langGrid button:active{background:#ff004c;color:#fff}
+@media(min-width:1400px){body{font-size:20px}.wrap{max-width:1300px}}
+</style></head><body>
+<canvas id="fx"></canvas><div id="langScreen" role="dialog" aria-label="Choose language"><div class="logo">⚡ ZAQUIWEATHER</div><h2>Choose your language · Elige tu idioma</h2><p class="muted">Calm weather. No drama. · Clima tranquilo. Sin drama.</p><div class="langGrid" id="langGrid"></div></div>
+<header><div class="logo">⚡ ZAQUIWEATHER</div><div class="tag" id="tagline">v1 · Calm weather. No drama. By ZSATC.</div></header>
+<div class="wrap"><div class="toggles" id="langBar" aria-label="Language"></div>
+<div class="favs" id="favs"></div>
+<div class="search"><input id="q" placeholder="Search a city… e.g. White Plains" aria-label="City">
+<button id="go">Search</button><button class="alt" id="refresh">↻ Refresh</button></div>
+<div class="toggles">
+<button class="ghost" id="simpleBtn">🧸 Hannah Simple Mode</button>
+<button class="ghost" id="shareBtn">📤 Share Weather</button>
+<button class="ghost" id="favBtn">⭐ Save Favorite</button>
+<a class="twc" id="twcBtn" target="_blank" rel="noopener" href="https://weather.com/weather/today/l/40.9304,-73.89789">📺 Weather Channel — Yonkers ↗</a>
+</div>
+<div id="results"></div><div id="app"><div class="card">Loading weather…</div></div>
+</div><footer>
+<b>Where the weather comes from</b><br>
+🚨 <b>Alerts worldwide:</b> 🇺🇸 USA = National Weather Service (api.weather.gov, official). 🇪🇺 Europe = MeteoAlarm (official European warnings). 🌍 Everywhere else = ZaquiWeather hazard check from Open-Meteo data — labeled honestly, never fake official.<br>
+🌡️ <b>Open-Meteo</b> — forecast, hourly, 7-day, wind, UV and air quality. Free, no account, no key.<br>
+📺 <b>The Weather Channel</b> (weather.com) — top-off link only: tap the blue button to open their page for the city you picked. ZaquiWeather does not copy their data.<br>
+No account, no key, no scary nonsense. Calm weather by ZSATC.
+</footer>
+<script>
+const FAVS=[
+ {name:'Yonkers',country:'United States',country_code:'US',admin1:'New York',latitude:40.9304,longitude:-73.89789,emoji:'🏠'},
+ {name:'White Plains',country:'United States',country_code:'US',admin1:'New York',latitude:41.0339,longitude:-73.7629,emoji:'💼 Dada at work'},
+ {name:'Santiago de los Caballeros',country:'Dominican Republic',country_code:'DO',admin1:'Santiago Province',latitude:19.4517,longitude:-70.697,emoji:'🇩🇴'}];
+let place=JSON.parse(localStorage.getItem('zw_place')||'null')||FAVS[0];
+let simple=localStorage.getItem('zw_simple')==='1';document.body.classList.toggle('simple',simple);
+const $=id=>document.getElementById(id);
+const I18N={
+en:{tag:'v1 · Calm weather. No drama. By ZSATC.',search:'Search',ph:'Search a city… e.g. White Plains',refresh:'↻ Refresh',simple:'🧸 Hannah Simple Mode',share:'📤 Share Weather',fav:'⭐ Save Favorite',loading:'Loading weather…',loadingCity:'Loading ',updated:'updated',feels:'feels like',noAlerts:'✅ No alerts here',noAlertsP:'All calm. Enjoy your day.',official:'Official alert — calm version',ends:'Ends',visTitle:'👀 Visibility — how far you can see right now',visBad:'Rain/fog is eating the view. Inside is fine — no driving through this if you can help it.',visLow:'View is short. Slow down outside, lights on.',visClear:'You can see far. No view problems.',cantSee:"Can't see anything 🌫️",veryLow:'Very low — careful',low:'Low',okay:'Okay',clear:'Clear 👀',dada:'💼 Dada at work — White Plains',dadaP:'Garage upper level = safe spot in heavy rain. Text him if alerts pop.',gustsWord:'gusts',wind:'Wind',gusts:'Gusts',bursts:'short bursts',rainNow:'Rain now',humidity:'Humidity',air:'Air quality',pollen:'Pollen',notTracked:'Not tracked here',sun:'Sunrise / Sunset',moon:'Moon',rain2:'🌧️ Rain next 2 hours',everyBar:'Every bar = 15 minutes.',next24:'Next 24 hours',days7:'7 days',radar:'Radar',openRadar:'Open live radar map ↗',storm:'🌧️ <b>Storm Mode — calm version</b><br>Inside is safe. Windows closed. Wind noise and shade movement are just air. No flooded streets.',offline:'📴 Offline — showing last saved weather. You are okay.',maxToday:'max today',saved:' saved ⭐',copied:'Copied! Paste it anywhere 📋',noCity:'No city found. Try another spelling.',couldNot:'Could not load weather',checkNet:'Check internet, tap Refresh. Nothing is wrong with you.',shareTail:'Calm weather, no drama.',visWord:'visibility',
+advice:{flash:'What to do: stay inside if you can. Never walk or drive through flooded streets — turn around. If water rises near you, go to an upper floor. That is it.',flood:'What to do: avoid flooded streets and low spots. Do not drive through water. Inside on a normal floor is fine.',wind:'What to do: stay inside, windows closed. Wind may whistle through tiny gaps and move shades — that is just air, not the building breaking.',tornado:'What to do: small inside room away from windows, lowest floor. Tell an adult right away.',storm:'What to do: stay inside until thunder stops for 30 minutes. Just wait it out calmly.',heat:'What to do: drink water, shade and AC when you can, take breaks.',winter:'What to do: slow down, warm layers, watch for slippery spots.',def:'What to do: stay aware, stay inside if weather looks rough, listen to a trusted adult.'},
+wx:{0:'Clear sky ☀️',1:'Mostly clear 🌤️',2:'Partly cloudy ⛅',3:'Cloudy ☁️',45:'Fog 🌫️',48:'Fog 🌫️',51:'Light drizzle 🌦️',53:'Drizzle 🌦️',55:'Drizzle 🌦️',61:'Light rain 🌧️',63:'Rain 🌧️',65:'Heavy rain 🌧️',66:'Freezing rain 🧊',67:'Freezing rain 🧊',71:'Light snow 🌨️',73:'Snow 🌨️',75:'Heavy snow ❄️',77:'Snow 🌨️',80:'Rain showers 🌦️',81:'Rain showers 🌧️',82:'Heavy showers ⛈️',85:'Snow showers 🌨️',86:'Snow showers ❄️',95:'Thunderstorm ⛈️',96:'Storm with hail ⛈️',99:'Storm with hail ⛈️'}},
+es:{tag:'v1 · Clima tranquilo. Sin drama. Por ZSATC.',search:'Buscar',ph:'Busca una ciudad… ej. White Plains',refresh:'↻ Actualizar',simple:'🧸 Modo simple para Hannah',share:'📤 Compartir clima',fav:'⭐ Guardar favorito',loading:'Cargando el clima…',loadingCity:'Cargando ',updated:'actualizado',feels:'se siente como',noAlerts:'✅ No hay alertas oficiales aquí',noAlertsP:'Todo tranquilo. Disfruta tu día.',official:'Alerta oficial — versión tranquila',ends:'Termina',visTitle:'👀 Visibilidad — qué tan lejos puedes ver ahora',visBad:'La lluvia/niebla se está comiendo la vista. Adentro estás bien — no manejes en esto si puedes evitarlo.',visLow:'La vista es corta. Ve despacio afuera, luces encendidas.',visClear:'Puedes ver lejos. Sin problemas de vista.',cantSee:'No se ve nada 🌫️',veryLow:'Muy baja — cuidado',low:'Baja',okay:'Más o menos',clear:'Clara 👀',dada:'💼 Dada en el trabajo — White Plains',dadaP:'Nivel alto del garaje = lugar seguro con lluvia fuerte. Escríbele si salen alertas.',gustsWord:'ráfagas',wind:'Viento',gusts:'Ráfagas',bursts:'golpes cortos',rainNow:'Lluvia ahora',humidity:'Humedad',air:'Calidad del aire',pollen:'Polen',notTracked:'No se mide aquí',sun:'Amanecer / Atardecer',moon:'Luna',rain2:'🌧️ Lluvia en las próximas 2 horas',everyBar:'Cada barra = 15 minutos.',next24:'Próximas 24 horas',days7:'7 días',radar:'Radar',openRadar:'Abrir radar en vivo ↗',storm:'🌧️ <b>Modo tormenta — versión tranquila</b><br>Adentro estás seguro. Ventanas cerradas. El ruido del viento y la cortina moviéndose es solo aire. Nada de calles inundadas.',offline:'📴 Sin internet — mostrando el último clima guardado. Estás bien.',maxToday:'máx hoy',saved:' guardado ⭐',copied:'¡Copiado! Pégalo donde quieras 📋',noCity:'No se encontró la ciudad. Prueba otra ortografía.',couldNot:'No se pudo cargar el clima',checkNet:'Revisa el internet y toca Actualizar. No es tu culpa.',shareTail:'Clima tranquilo, sin drama.',visWord:'visibilidad',
+advice:{flash:'Qué hacer: quédate adentro si puedes. Nunca camines ni manejes por calles inundadas — da la vuelta. Si el agua sube cerca de ti, ve a un piso alto. Eso es todo.',flood:'Qué hacer: evita calles inundadas y lugares bajos. No manejes por el agua. Adentro en un piso normal estás bien.',wind:'Qué hacer: quédate adentro, ventanas cerradas. El viento puede silbar por huequitos y mover la cortina — es solo aire, no se está rompiendo el edificio.',tornado:'Qué hacer: cuarto pequeño adentro, lejos de ventanas, piso más bajo. Dile a un adulto ya.',storm:'Qué hacer: quédate adentro hasta que el trueno pare por 30 minutos. Espera tranquilo.',heat:'Qué hacer: toma agua, sombra y aire acondicionado cuando puedas, descansa.',winter:'Qué hacer: ve despacio, ropa abrigada, cuidado con lo resbaloso.',def:'Qué hacer: mantente atento, quédate adentro si el clima se ve feo, escucha a un adulto de confianza.'},
+wx:{0:'Cielo despejado ☀️',1:'Casi despejado 🌤️',2:'Parcialmente nublado ⛅',3:'Nublado ☁️',45:'Niebla 🌫️',48:'Niebla 🌫️',51:'Llovizna ligera 🌦️',53:'Llovizna 🌦️',55:'Llovizna 🌦️',61:'Lluvia ligera 🌧️',63:'Lluvia 🌧️',65:'Lluvia fuerte 🌧️',66:'Lluvia helada 🧊',67:'Lluvia helada 🧊',71:'Nieve ligera 🌨️',73:'Nieve 🌨️',75:'Nieve fuerte ❄️',77:'Nieve 🌨️',80:'Chubascos 🌦️',81:'Chubascos 🌧️',82:'Chubascos fuertes ⛈️',85:'Nieve 🌨️',86:'Nieve ❄️',95:'Tormenta ⛈️',96:'Tormenta con granizo ⛈️',99:'Tormenta con granizo ⛈️'}},
+fr:{tag:'v1 · Météo calme. Sans drame. Par ZSATC.',search:'Chercher',ph:'Cherche une ville… ex. White Plains',refresh:'↻ Actualiser',simple:'🧸 Mode simple pour Hannah',share:'📤 Partager la météo',fav:'⭐ Sauver favori',loading:'Chargement de la météo…',loadingCity:'Chargement ',updated:'mis à jour',feels:'ressenti',noAlerts:'✅ Aucune alerte officielle ici',noAlertsP:'Tout est calme. Bonne journée.',official:'Alerte officielle — version calme',ends:'Se termine',visTitle:'👀 Visibilité — jusqu’où tu peux voir',visBad:'La pluie/le brouillard mange la vue. Dedans tu es bien — évite de conduire là-dedans.',visLow:'Vue courte. Ralentis dehors, phares allumés.',visClear:'Tu vois loin. Aucun problème de vue.',cantSee:'On ne voit rien 🌫️',veryLow:'Très basse — attention',low:'Basse',okay:'Correcte',clear:'Claire 👀',dada:'💼 Dada au travail — White Plains',dadaP:'Étage haut du garage = endroit sûr sous forte pluie. Écris-lui si des alertes sortent.',gustsWord:'rafales',wind:'Vent',gusts:'Rafales',bursts:'coups courts',rainNow:'Pluie maintenant',humidity:'Humidité',air:'Qualité de l’air',pollen:'Pollen',notTracked:'Non mesuré ici',sun:'Lever / Coucher du soleil',moon:'Lune',rain2:'🌧️ Pluie des 2 prochaines heures',everyBar:'Chaque barre = 15 minutes.',next24:'Prochaines 24 heures',days7:'7 jours',radar:'Radar',openRadar:'Ouvrir le radar en direct ↗',storm:'🌧️ <b>Mode tempête — version calme</b><br>Dedans tu es en sécurité. Fenêtres fermées. Le bruit du vent et le store qui bouge, c’est juste de l’air. Pas de rues inondées.',offline:'📴 Hors ligne — dernière météo sauvée. Tu vas bien.',maxToday:'max aujourd’hui',saved:' sauvé ⭐',copied:'Copié ! Colle-le où tu veux 📋',noCity:'Ville introuvable. Essaie une autre orthographe.',couldNot:'Météo impossible à charger',checkNet:'Vérifie internet, touche Actualiser. Ce n’est pas ta faute.',shareTail:'Météo calme, sans drame.',visWord:'visibilité',
+advice:{flash:'À faire : reste dedans si tu peux. Ne marche ni conduis jamais dans des rues inondées — fais demi-tour. Si l’eau monte près de toi, va à un étage haut.',flood:'À faire : évite les rues inondées et les endroits bas. Ne conduis pas dans l’eau.',wind:'À faire : reste dedans, fenêtres fermées. Le vent peut siffler et bouger le store — c’est juste de l’air.',tornado:'À faire : petite pièce dedans, loin des fenêtres, étage le plus bas. Préviens un adulte tout de suite.',storm:'À faire : reste dedans jusqu’à 30 minutes sans tonnerre.',heat:'À faire : bois de l’eau, ombre et clim quand tu peux.',winter:'À faire : ralentis, vêtements chauds, attention ça glisse.',def:'À faire : reste attentif, dedans si ça a l’air moche, écoute un adulte de confiance.'},
+wx:{0:'Ciel dégagé ☀️',1:'Plutôt dégagé 🌤️',2:'Partiellement nuageux ⛅',3:'Nuageux ☁️',45:'Brouillard 🌫️',48:'Brouillard 🌫️',51:'Bruine légère 🌦️',53:'Bruine 🌦️',55:'Bruine 🌦️',61:'Pluie légère 🌧️',63:'Pluie 🌧️',65:'Forte pluie 🌧️',66:'Pluie verglaçante 🧊',67:'Pluie verglaçante 🧊',71:'Neige légère 🌨️',73:'Neige 🌨️',75:'Forte neige ❄️',77:'Neige 🌨️',80:'Averses 🌦️',81:'Averses 🌧️',82:'Fortes averses ⛈️',85:'Neige 🌨️',86:'Neige ❄️',95:'Orage ⛈️',96:'Orage avec grêle ⛈️',99:'Orage avec grêle ⛈️'}},
+pt:{tag:'v1 · Clima calmo. Sem drama. Por ZSATC.',search:'Buscar',ph:'Busque uma cidade… ex. White Plains',refresh:'↻ Atualizar',simple:'🧸 Modo simples para Hannah',share:'📤 Compartilhar clima',fav:'⭐ Salvar favorito',loading:'Carregando o clima…',loadingCity:'Carregando ',updated:'atualizado',feels:'sensação de',noAlerts:'✅ Sem alertas oficiais aqui',noAlertsP:'Tudo calmo. Aproveite seu dia.',official:'Alerta oficial — versão calma',ends:'Termina',visTitle:'👀 Visibilidade — até onde você consegue ver',visBad:'A chuva/neblina está comendo a vista. Dentro você está bem — evite dirigir nisso.',visLow:'Vista curta. Vá devagar lá fora, faróis ligados.',visClear:'Você vê longe. Sem problema de vista.',cantSee:'Não dá pra ver nada 🌫️',veryLow:'Muito baixa — cuidado',low:'Baixa',okay:'Mais ou menos',clear:'Clara 👀',dada:'💼 Dada no trabalho — White Plains',dadaP:'Andar alto da garagem = lugar seguro na chuva forte. Manda mensagem se sair alerta.',gustsWord:'rajadas',wind:'Vento',gusts:'Rajadas',bursts:'golpes curtos',rainNow:'Chuva agora',humidity:'Umidade',air:'Qualidade do ar',pollen:'Pólen',notTracked:'Não medido aqui',sun:'Nascer / Pôr do sol',moon:'Lua',rain2:'🌧️ Chuva nas próximas 2 horas',everyBar:'Cada barra = 15 minutos.',next24:'Próximas 24 horas',days7:'7 dias',radar:'Radar',openRadar:'Abrir radar ao vivo ↗',storm:'🌧️ <b>Modo tempestade — versão calma</b><br>Dentro você está seguro. Janelas fechadas. Barulho do vento e cortina mexendo é só ar. Nada de rua alagada.',offline:'📴 Sem internet — mostrando o último clima salvo. Você está bem.',maxToday:'máx hoje',saved:' salvo ⭐',copied:'Copiado! Cola onde quiser 📋',noCity:'Cidade não encontrada. Tenta outra escrita.',couldNot:'Não deu pra carregar o clima',checkNet:'Confere a internet e toca Atualizar. Não é sua culpa.',shareTail:'Clima calmo, sem drama.',visWord:'visibilidade',
+advice:{flash:'O que fazer: fique dentro se puder. Nunca ande nem dirija em rua alagada — volta. Se a água subir perto de você, vai pra um andar alto.',flood:'O que fazer: evite ruas alagadas e lugares baixos. Não dirija na água.',wind:'O que fazer: fique dentro, janelas fechadas. O vento pode assobiar e mexer a cortina — é só ar.',tornado:'O que fazer: quarto pequeno dentro, longe de janelas, andar mais baixo. Avisa um adulto já.',storm:'O que fazer: fique dentro até o trovão parar por 30 minutos.',heat:'O que fazer: beba água, sombra e ar-condicionado quando der.',winter:'O que fazer: vá devagar, roupa quente, cuidado com o escorregadio.',def:'O que fazer: fique atento, dentro se o clima estiver feio, ouça um adulto de confiança.'},
+wx:{0:'Céu limpo ☀️',1:'Quase limpo 🌤️',2:'Parcialmente nublado ⛅',3:'Nublado ☁️',45:'Neblina 🌫️',48:'Neblina 🌫️',51:'Garoa leve 🌦️',53:'Garoa 🌦️',55:'Garoa 🌦️',61:'Chuva leve 🌧️',63:'Chuva 🌧️',65:'Chuva forte 🌧️',66:'Chuva congelante 🧊',67:'Chuva congelante 🧊',71:'Neve leve 🌨️',73:'Neve 🌨️',75:'Neve forte ❄️',77:'Neve 🌨️',80:'Pancadas 🌦️',81:'Pancadas 🌧️',82:'Pancadas fortes ⛈️',85:'Neve 🌨️',86:'Neve ❄️',95:'Tempestade ⛈️',96:'Tempestade com granizo ⛈️',99:'Tempestade com granizo ⛈️'}}
+};
+let lang=localStorage.getItem('zw_lang')||'en';
+// JA full UI; DE/IT/ZH/KO/AR/HI/RU = translated UI labels + EN fallback for long advice (honest fallback via t())
+I18N.ja=Object.assign({},I18N.en,{tag:'v1 · 穏やかな天気。ドラマなし。ZSATCより。',search:'検索',ph:'都市を検索… 例 White Plains',refresh:'↻ 更新',simple:'🧸 Hannahかんたんモード',share:'📤 天気を共有',fav:'⭐ お気に入り',loadingCity:'読み込み中 ',updated:'更新',feels:'体感',noAlerts:'✅ 公式アラートなし',noAlertsP:'穏やかです。良い一日を。',official:'公式アラート — 穏やか版',ends:'終了',visTitle:'👀 視界 — 今どれだけ見えるか',visBad:'雨/霧で見えません。室内は安全。運転は避けて。',visLow:'視界が短い。外ではゆっくり、ライト点灯。',visClear:'遠くまで見えます。問題なし。',cantSee:'何も見えない 🌫️',veryLow:'とても低い — 注意',low:'低い',okay:'普通',clear:'クリア 👀',dada:'💼 Dada仕事中 — White Plains',wind:'風',gusts:'突風',rainNow:'今の雨',humidity:'湿度',air:'空気の質',pollen:'花粉',notTracked:'ここでは未計測',sun:'日の出 / 日の入り',moon:'月',rain2:'🌧️ 次の2時間の雨',next24:'次の24時間',days7:'7日間',radar:'レーダー',openRadar:'ライブレーダーを開く ↗',visWord:'視界',shareTail:'穏やかな天気、ドラマなし。',
+advice:{flash:'やること：室内にいて。冠水した道を歩いたり運転したりしない。戻って。水が上がったら上の階へ。',flood:'やること：冠水した道と低い場所を避けて。水の中を運転しない。',wind:'やること：室内、窓を閉めて。風の音とシェードの動きはただの空気。',tornado:'やること：窓から離れた小さい室内、最低階。大人にすぐ知らせて。',storm:'やること：雷が30分止むまで室内。',heat:'やること：水を飲んで、日陰と冷房。',winter:'やること：ゆっくり、暖かい服、滑りに注意。',def:'やること：注意して、荒れたら室内、信頼できる大人の言うことを聞いて。'},
+wx:{0:'快晴 ☀️',1:'ほぼ晴れ 🌤️',2:'一部曇り ⛅',3:'曇り ☁️',45:'霧 🌫️',48:'霧 🌫️',51:'小雨 🌦️',53:'霧雨 🌦️',55:'霧雨 🌦️',61:'小雨 🌧️',63:'雨 🌧️',65:'大雨 🌧️',66:'凍雨 🧊',67:'凍雨 🧊',71:'小雪 🌨️',73:'雪 🌨️',75:'大雪 ❄️',77:'雪 🌨️',80:'にわか雨 🌦️',81:'にわか雨 🌧️',82:'強いにわか雨 ⛈️',85:'雪 🌨️',86:'雪 ❄️',95:'雷雨 ⛈️',96:'雹を伴う嵐 ⛈️',99:'雹を伴う嵐 ⛈️'}});
+const LANGS=[['en','🇺🇸','English'],['es','🇩🇴','Español'],['fr','🇫🇷','Français'],['pt','🇧🇷','Português'],['ja','🇯🇵','日本語'],['de','🇩🇪','Deutsch'],['it','🇮🇹','Italiano'],['zh','🇨🇳','中文'],['ko','🇰🇷','한국어'],['ar','🇸🇦','العربية'],['hi','🇮🇳','हिन्दी'],['ru','🇷🇺','Русский']];
+const LABELS={
+de:{search:'Suchen',refresh:'↻ Aktualisieren',simple:'🧸 Hannah Einfach-Modus',share:'📤 Wetter teilen',fav:'⭐ Favorit',wind:'Wind',gusts:'Böen',humidity:'Feuchtigkeit',rainNow:'Regen jetzt',next24:'Nächste 24 Stunden',days7:'7 Tage',visTitle:'👀 Sichtweite — wie weit du siehst',clear:'Klar 👀',low:'Niedrig',cantSee:'Man sieht nichts 🌫️',noAlerts:'✅ Keine offiziellen Warnungen',tag:'v1 · Ruhiges Wetter. Kein Drama. Von ZSATC.'},
+it:{search:'Cerca',refresh:'↻ Aggiorna',simple:'🧸 Modalità semplice Hannah',share:'📤 Condividi meteo',fav:'⭐ Preferito',wind:'Vento',gusts:'Raffiche',humidity:'Umidità',rainNow:'Pioggia ora',next24:'Prossime 24 ore',days7:'7 giorni',visTitle:'👀 Visibilità — quanto vedi',clear:'Chiara 👀',low:'Bassa',cantSee:'Non si vede niente 🌫️',noAlerts:'✅ Nessuna allerta ufficiale',tag:'v1 · Meteo calmo. Niente drammi. Da ZSATC.'},
+zh:{search:'搜索',refresh:'↻ 刷新',simple:'🧸 Hannah 简单模式',share:'📤 分享天气',fav:'⭐ 收藏',wind:'风',gusts:'阵风',humidity:'湿度',rainNow:'当前降雨',next24:'未来24小时',days7:'7天',visTitle:'👀 能见度 — 现在能看多远',clear:'清晰 👀',low:'低',cantSee:'什么都看不见 🌫️',noAlerts:'✅ 无官方警报',tag:'v1 · 平静天气。没有戏剧。ZSATC出品。'},
+ko:{search:'검색',refresh:'↻ 새로고침',simple:'🧸 Hannah 쉬운 모드',share:'📤 날씨 공유',fav:'⭐ 즐겨찾기',wind:'바람',gusts:'돌풍',humidity:'습도',rainNow:'지금 비',next24:'다음 24시간',days7:'7일',visTitle:'👀 가시거리 — 지금 얼마나 보이는지',clear:'맑음 👀',low:'낮음',cantSee:'아무것도 안 보여요 🌫️',noAlerts:'✅ 공식 경보 없음',tag:'v1 · 차분한 날씨. 드라마 없음. ZSATC.'},
+ar:{search:'بحث',refresh:'↻ تحديث',simple:'🧸 وضع Hannah البسيط',share:'📤 مشاركة الطقس',fav:'⭐ مفضلة',wind:'الرياح',gusts:'هبات',humidity:'الرطوبة',rainNow:'المطر الآن',next24:'الـ24 ساعة القادمة',days7:'7 أيام',visTitle:'👀 الرؤية — كم ترى الآن',clear:'واضحة 👀',low:'منخفضة',cantSee:'لا ترى شيئًا 🌫️',noAlerts:'✅ لا تنبيهات رسمية',tag:'v1 · طقس هادئ. بلا دراما. من ZSATC.'},
+hi:{search:'खोजें',refresh:'↻ रीफ़्रेश',simple:'🧸 Hannah आसान मोड',share:'📤 मौसम साझा करें',fav:'⭐ पसंदीदा',wind:'हवा',gusts:'झोंके',humidity:'नमी',rainNow:'अभी बारिश',next24:'अगले 24 घंटे',days7:'7 दिन',visTitle:'👀 दृश्यता — अभी कितना दिखता है',clear:'साफ़ 👀',low:'कम',cantSee:'कुछ नहीं दिखता 🌫️',noAlerts:'✅ कोई आधिकारिक अलर्ट नहीं',tag:'v1 · शांत मौसम। कोई ड्रामा नहीं। ZSATC द्वारा।'},
+ru:{search:'Поиск',refresh:'↻ Обновить',simple:'🧸 Простой режим Hannah',share:'📤 Поделиться погодой',fav:'⭐ Избранное',wind:'Ветер',gusts:'Порывы',humidity:'Влажность',rainNow:'Дождь сейчас',next24:'Следующие 24 часа',days7:'7 дней',visTitle:'👀 Видимость — как далеко видно',clear:'Ясно 👀',low:'Низкая',cantSee:'Ничего не видно 🌫️',noAlerts:'✅ Нет официальных предупреждений',tag:'v1 · Спокойная погода. Без драмы. От ZSATC.'}};
+for(const c in LABELS)I18N[c]=Object.assign({},I18N.en,LABELS[c]);
+function setLang(c){lang=c;localStorage.setItem('zw_lang',c);localStorage.setItem('zw_lang_set','1');$('langScreen').classList.remove('show');applyLang();load();}
+function drawLangScreen(){$('langGrid').innerHTML=LANGS.map(([c,f,n])=>`<button data-pick="${c}"><span style="font-size:38px">${f}</span><br>${n}</button>`).join('');
+ document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>setLang(b.dataset.pick));
+ if(!localStorage.getItem('zw_lang_set'))$('langScreen').classList.add('show');}
+if(!I18N[lang])lang='en';
+const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.en[k]||k;
+function drawLang(){$('langBar').innerHTML=LANGS.map(([c,f,n])=>`<button class="${c===lang?'':'ghost'}" data-lang="${c}" title="${n}">${f} ${c.toUpperCase()}</button>`).join('');
+ document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));}
+function applyLang(){document.documentElement.lang=lang;$('tagline').textContent=t('tag');$('q').placeholder=t('ph');$('go').textContent=t('search');$('refresh').textContent=t('refresh');$('simpleBtn').textContent=t('simple');$('shareBtn').textContent=t('share');$('favBtn').textContent=t('fav');drawLang();}
+
+const codes={0:'Clear sky ☀️',1:'Mostly clear 🌤️',2:'Partly cloudy ⛅',3:'Cloudy ☁️',45:'Fog 🌫️',48:'Fog 🌫️',51:'Light drizzle 🌦️',53:'Drizzle 🌦️',55:'Drizzle 🌦️',61:'Light rain 🌧️',63:'Rain 🌧️',65:'Heavy rain 🌧️',66:'Freezing rain 🧊',67:'Freezing rain 🧊',71:'Light snow 🌨️',73:'Snow 🌨️',75:'Heavy snow ❄️',77:'Snow 🌨️',80:'Rain showers 🌦️',81:'Rain showers 🌧️',82:'Heavy showers ⛈️',85:'Snow showers 🌨️',86:'Snow showers ❄️',95:'Thunderstorm ⛈️',96:'Storm with hail ⛈️',99:'Storm with hail ⛈️'};
+const desc=c=>(I18N[lang].wx[c]||codes[c]||'Weather');
+const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+let lastShare='';
+function updateTwc(){const b=$('twcBtn');if(!b||!place)return;
+ b.href='https://weather.com/weather/today/l/'+place.latitude+','+place.longitude;
+ b.textContent='📺 Weather Channel — '+place.name+' ↗';}
+function moonPhase(d=new Date()){const syn=29.53058867,ref=Date.UTC(2000,0,6,18,14);let age=((d-ref)/864e5)%syn;if(age<0)age+=syn;
+ const names=['New Moon 🌑','Waxing Crescent 🌒','First Quarter 🌓','Waxing Gibbous 🌔','Full Moon 🌕','Waning Gibbous 🌖','Last Quarter 🌗','Waning Crescent 🌘'];
+ return names[Math.floor(age/syn*8)%8]+' · '+Math.round(age/syn*100)+'% through cycle';}
+function calmAdvice(event){const e=(event||'').toLowerCase(),A=I18N[lang].advice;
+ if(e.includes('flash flood'))return A.flash;
+ if(e.includes('flood'))return A.flood;
+ if(e.includes('wind')||e.includes('gale'))return A.wind;
+ if(e.includes('tornado'))return A.tornado;
+ if(e.includes('thunder')||e.includes('storm'))return A.storm;
+ if(e.includes('heat'))return A.heat;
+ if(e.includes('winter')||e.includes('snow')||e.includes('ice'))return A.winter;
+ return A.def;}
+function aqiWord(a){return a==null?'—':a<=50?'Good 🟢':a<=100?'Okay 🟡':a<=150?'Sensitive groups 🟠':'Unhealthy 🔴';}
+function visMi(m){return m==null?null:m/1609.344}function visWord(m){if(m==null)return'—';const mi=m/1609.344;return mi<0.25?t('cantSee'):mi<1?t('veryLow'):mi<3?t('low'):mi<6?t('okay'):t('clear')}function uvWord(u){return u==null?'—':u<3?'Low':u<6?'Moderate':u<8?'High':u<11?'Very high':'Extreme';}
+function drawFavs(){let saved=JSON.parse(localStorage.getItem('zw_favs')||'[]');
+ $('favs').innerHTML=[...FAVS,...saved].map((f,i)=>`<button class="ghost" data-f="${i}">${f.emoji||'⭐'} ${esc(f.name)}</button>`).join('');
+ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{place=[...FAVS,...saved][+b.dataset.f];localStorage.setItem('zw_place',JSON.stringify(place));load();});}
+async function fetchPlace(p){const u=`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,snowfall,weather_code,wind_gusts_10m,uv_index,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max&minutely_15=precipitation&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7`;
+ return fetch(u).then(r=>r.json());}
+
+const MA={AT:'austria',BE:'belgium',BG:'bulgaria',HR:'croatia',CY:'cyprus',CZ:'czechia',DK:'denmark',EE:'estonia',FI:'finland',FR:'france',DE:'germany',GR:'greece',HU:'hungary',IS:'iceland',IE:'ireland',IL:'israel',IT:'italy',LV:'latvia',LT:'lithuania',LU:'luxembourg',MT:'malta',ME:'montenegro',NL:'netherlands',MK:'north-macedonia',NO:'norway',PL:'poland',PT:'portugal',MD:'moldova',RO:'romania',RS:'serbia',SK:'slovakia',SI:'slovenia',ES:'spain',SE:'sweden',CH:'switzerland',UA:'ukraine',GB:'united-kingdom'};
+function alertSource(p){const cc=(p.country_code||'').toUpperCase();
+ if(cc==='US')return'🇺🇸 Official alerts: National Weather Service (USA)';
+ if(MA[cc])return'🇪🇺 Official alerts: MeteoAlarm (Europe)';
+ return'🌍 Alerts: ZaquiWeather hazard check (Open-Meteo data) — no free official feed here';}
+async function fetchAlerts(p){const cc=(p.country_code||'').toUpperCase();
+ if(cc==='US'){const j=await fetch(`https://api.weather.gov/alerts/active?point=${p.latitude},${p.longitude}`,{headers:{Accept:'application/geo+json'}}).then(r=>r.ok?r.json():{features:[]}).catch(()=>({features:[]}));
+  return{kind:'nws',items:(j.features||[]).map(f=>({event:f.properties.event,headline:f.properties.headline||'',severity:f.properties.severity,end:f.properties.ends||f.properties.expires}))};}
+ if(MA[cc]){try{const j=await fetch(`https://feeds.meteoalarm.org/api/v1/warnings/feeds-${MA[cc]}`).then(r=>{if(!r.ok)throw 0;return r.json()});
+   const items=[];for(const wn of (j.warnings||[])){const info=(wn.alert&&wn.alert.info&&wn.alert.info[0])||{};
+    items.push({event:info.event||'Weather warning',headline:((info.area||[]).map(a=>a.areaDesc).slice(0,3).join(', '))+(info.headline?' — '+info.headline:''),severity:info.severity||'',end:info.expires||info.ends});
+    if(items.length>=6)break;}
+   return{kind:'meteoalarm',items};}catch(e){return{kind:'hazard',items:null,note:'MeteoAlarm feed could not load in browser, showing hazard check instead.'};}}
+ return{kind:'hazard',items:null};}
+function hazardAlerts(w,hi){const H=w.hourly,sl=k=>(H[k]||[]).slice(hi,hi+24),out=[];
+ const gust=Math.max(...sl('wind_gusts_10m'),0),rain=sl('precipitation').reduce((a,b)=>a+(b||0),0),
+ rainHr=Math.max(...sl('precipitation'),0),snow=sl('snowfall').reduce((a,b)=>a+(b||0),0),
+ heat=Math.max(...sl('apparent_temperature'),-99),cold=Math.min(...sl('temperature_2m'),999),
+ vis=Math.min(...sl('visibility').filter(v=>v!=null),999999),thunder=sl('weather_code').some(c=>c>=95);
+ if(thunder)out.push({event:'⛈️ Thunderstorms in next 24 hours',headline:'Storms in the forecast. Stay inside while thunder is around.',severity:'Moderate'});
+ if(gust>=50)out.push({event:'💨 Very strong wind gusts '+Math.round(gust)+' mph',headline:'Gusts this strong can move outdoor stuff and make driving hard.',severity:'Severe'});
+ else if(gust>=40)out.push({event:'💨 Strong wind gusts '+Math.round(gust)+' mph',headline:'Wind may whistle through gaps and move shades — just air.',severity:'Moderate'});
+ if(rainHr>=0.5||rain>=2)out.push({event:'🌧️ Heavy rain / flood risk',headline:'About '+rain.toFixed(1)+' in of rain in 24 hours. Never walk or drive through flooded streets.',severity:'Severe'});
+ else if(rain>=1)out.push({event:'🌧️ Lots of rain coming',headline:'About '+rain.toFixed(1)+' in of rain in 24 hours. Watch low spots and puddles.',severity:'Moderate'});
+ if(snow>=6)out.push({event:'❄️ Heavy snow '+snow.toFixed(0)+' in',headline:'Slow down, warm layers, watch slippery spots.',severity:'Moderate'});
+ if(heat>=100)out.push({event:'🥵 Dangerous heat, feels '+Math.round(heat)+'°F',headline:'Drink water, shade and AC, take breaks.',severity:'Severe'});
+ else if(heat>=95)out.push({event:'☀️ Very hot, feels '+Math.round(heat)+'°F',headline:'Water, shade, breaks.',severity:'Moderate'});
+ if(cold<=10)out.push({event:'🧊 Bitter cold '+Math.round(cold)+'°F',headline:'Warm layers, cover skin, short time outside.',severity:'Moderate'});
+ if(vis<402)out.push({event:"🌫️ Can't see anything — visibility under 0.25 mi",headline:'Fog/rain eating the view. Inside is fine, avoid driving.',severity:'Moderate'});
+ return out;}
+
+async function load(){
+ updateTwc();
+ $('app').innerHTML='<div class="card">'+t('loadingCity')+esc(place.name)+'…</div>';
+ try{
+  const [w,a,aq,dada]=await Promise.all([fetchPlace(place),
+   fetchAlerts(place),
+   fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.latitude}&longitude=${place.longitude}&current=us_aqi,pm2_5,grass_pollen,birch_pollen,ragweed_pollen&timezone=auto`).then(r=>r.json()).catch(()=>null),
+   place.name==='White Plains'?Promise.resolve(null):fetchPlace(FAVS[1]).catch(()=>null)]);
+  localStorage.setItem('zw_cache',JSON.stringify({place,w,at:Date.now()}));
+  render(w,a,aq,dada,false);
+ }catch(e){
+  const cache=JSON.parse(localStorage.getItem('zw_cache')||'null');
+  if(cache&&cache.place.name===place.name){render(cache.w,{kind:'hazard',items:null},null,null,true);}
+  else $('app').innerHTML='<div class="card"><h3>'+t('couldNot')+'</h3><p>'+t('checkNet')+'</p></div>';
+ }
+}
+function render(w,a,aq,dada,offline){
+ const c=w.current,now=new Date(c.time);
+ let hi=w.hourly.time.findIndex(t=>new Date(t)>=now);if(hi<0)hi=0;
+ const hours=w.hourly.time.slice(hi,hi+24).map((t,i)=>{const j=hi+i;return `<div class="hour"><div>${new Date(t).toLocaleTimeString([],{hour:'numeric'})}</div><div style="font-size:28px">${desc(w.hourly.weather_code[j]).split(' ').pop()}</div><b>${Math.round(w.hourly.temperature_2m[j])}°</b><div class="muted">💧${w.hourly.precipitation_probability[j]??0}%</div><div class="muted">💨${Math.round(w.hourly.wind_gusts_10m[j])}</div><div class="muted">👀${w.hourly.visibility&&w.hourly.visibility[j]!=null?visMi(w.hourly.visibility[j]).toFixed(1)+' mi':'—'}</div></div>`}).join('');
+ const days=w.daily.time.map((t,i)=>`<div class="day"><span>${new Date(t+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}</span><span>${desc(w.daily.weather_code[i])}</span><b>${Math.round(w.daily.temperature_2m_max[i])}° / ${Math.round(w.daily.temperature_2m_min[i])}°</b><span class="muted">💧${w.daily.precipitation_probability_max[i]??0}% 💨${Math.round(w.daily.wind_gusts_10m_max[i])}</span></div>`).join('');
+ let mi=w.minutely_15?w.minutely_15.time.findIndex(t=>new Date(t)>=now):-1;if(mi<0)mi=0;
+ const mins=w.minutely_15?w.minutely_15.precipitation.slice(mi,mi+8):[];
+ const maxM=Math.max(...mins,0.01);
+ const bars=mins.map((v,i)=>`<div style="flex:1;text-align:center"><div class="bars" style="height:90px"><div class="bar" style="height:${Math.max(4,v/maxM*100)}%"></div></div><div class="muted">${i*15}m<br>${v.toFixed(2)}"</div></div>`).join('');
+ const alertItems=a&&a.items?a.items:hazardAlerts(w,hi);
+ const srcBadge=`<div class="card" style="padding:12px 18px"><b>${alertSource(place)}</b>${a&&a.note?'<div class="muted">'+esc(a.note)+'</div>':''}${a&&a.kind==='meteoalarm'?'<div class="muted">Country-wide official list (top warnings for '+(place.country||'this country')+').</div>':''}</div>`;
+ const alerts=alertItems.map(p=>`<div class="card alert ${p.severity==='Severe'||p.severity==='Extreme'?'severe':''}"><div class="muted">${a&&a.kind==='hazard'?'ZaquiWeather hazard check (Open-Meteo data)':t('official')}</div><h3>${esc(p.event)}</h3><p>${esc(p.headline||'')}</p><p><b>${calmAdvice(p.event)}</b></p>${p.end?'<p class="muted">'+t('ends')+': '+new Date(p.end).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})+'</p>':''}</div>`).join('');
+ const storm=alertItems.length||c.wind_gusts_10m>=40||[65,82,95,96,99].includes(c.weather_code);
+ const uv=w.hourly.uv_index?w.hourly.uv_index[hi]:null;const vis=w.hourly.visibility?w.hourly.visibility[hi]:null;
+ const pollen=aq&&aq.current?[aq.current.grass_pollen,aq.current.birch_pollen,aq.current.ragweed_pollen].filter(v=>v!=null):[];
+ const dadaCard=dada?`<div class="card detail"><h2>${t('dada')}</h2><p style="font-size:22px">${Math.round(dada.current.temperature_2m)}°F · ${desc(dada.current.weather_code)} · ${t('gustsWord')} ${Math.round(dada.current.wind_gusts_10m)} mph</p><p class="muted">${t('dadaP')}</p></div>`:'';
+ lastShare=`ZaquiWeather: ${place.name} ${Math.round(c.temperature_2m)}°F, ${desc(c.weather_code)}, feels ${Math.round(c.apparent_temperature)}°, gusts ${Math.round(c.wind_gusts_10m)} mph, ${t('visWord')} ${vis==null?'—':visMi(vis).toFixed(1)+' mi ('+visWord(vis)+')'}. ${t('shareTail')}`;
+ $('app').innerHTML=`
+  ${offline?'<div class="card storm">'+t('offline')+'</div>':''}
+  ${storm?'<div class="card storm">'+t('storm')+'</div>':''}
+  <div class="card"><div class="muted">${esc(place.name)}${place.admin1?', '+esc(place.admin1):''} · ${t('updated')} ${now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</div>
+  <div class="big">${Math.round(c.temperature_2m)}°F</div><div style="font-size:24px">${desc(c.weather_code)} · ${t('feels')} ${Math.round(c.apparent_temperature)}°</div></div>
+  ${srcBadge}${alerts||'<div class="card ok"><h3>'+(a&&a.kind==='hazard'?'✅ Hazard check: no hazards in next 24 hours':t('noAlerts'))+'</h3><p>'+t('noAlertsP')+'</p></div>'}
+  <div class="card"><div class="muted">${t('visTitle')}</div><div class="big" style="font-size:clamp(40px,9vw,72px)">${vis==null?'—':visMi(vis).toFixed(1)+' mi'}</div><div style="font-size:24px">${visWord(vis)}</div><p class="muted">${vis!=null&&visMi(vis)<1?t('visBad'):vis!=null&&visMi(vis)<3?t('visLow'):t('visClear')}</p></div>
+  ${dadaCard}
+  <div class="grid detail">
+   <div class="stat">${t('wind')}<b>${Math.round(c.wind_speed_10m)} mph</b></div>
+   <div class="stat">${t('gusts')}<b>${Math.round(c.wind_gusts_10m)} mph</b><span class="muted">${t('bursts')}</span></div>
+   <div class="stat">${t('rainNow')}<b>${c.precipitation} in</b></div>
+   <div class="stat">${t('humidity')}<b>${c.relative_humidity_2m}%</b></div>
+   <div class="stat">UV<b>${uv==null?'—':uv.toFixed(1)+' '+uvWord(uv)}</b><span class="muted">${t('maxToday')} ${w.daily.uv_index_max?w.daily.uv_index_max[0]:'—'}</span></div>
+   <div class="stat">${t('air')}<b>${aq&&aq.current?aq.current.us_aqi+' '+aqiWord(aq.current.us_aqi):'—'}</b></div>
+   <div class="stat">${t('pollen')}<b>${pollen.length?Math.max(...pollen):t('notTracked')}</b><span class="muted">${pollen.length?'grains/m³':'free data covers Europe'}</span></div>
+   <div class="stat">${t('sun')}<b>${new Date(w.daily.sunrise[0]).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} / ${new Date(w.daily.sunset[0]).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</b></div>
+   <div class="stat">${t('moon')}<b style="font-size:19px">${moonPhase(now)}</b></div>
+  </div>
+  <div class="card detail"><h2>${t('rain2')}</h2><div style="display:flex;gap:6px">${bars||'No minute data here.'}</div><p class="muted">${t('everyBar')}</p></div>
+  <div class="card"><h2>${t('next24')}</h2><div class="hourly">${hours}</div></div>
+  <div class="card detail"><h2>${t('days7')}</h2>${days}</div>
+  <div class="card detail"><h2>${t('radar')}</h2><p><a target="_blank" rel="noopener" href="https://www.rainviewer.com/map.html?loc=${place.latitude},${place.longitude},8&oFa=0&oC=1&oU=0&oCS=1&oF=0&oAP=1&c=1&o=83&lm=1&layer=radar&sm=1&sn=1">${t('openRadar')}</a></p></div>`;
+ startFx(c);
+}
+function startFx(c){const cv=$('fx'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+ const rainy=c.precipitation>0||[51,53,55,61,63,65,80,81,82,95].includes(c.weather_code);
+ const windy=c.wind_gusts_10m>=25;const drops=Array.from({length:rainy?140:windy?50:25},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,s:2+Math.random()*5,l:10+Math.random()*18}));
+ cancelAnimationFrame(window._fx);
+ (function tick(){x.clearRect(0,0,cv.width,cv.height);x.strokeStyle=rainy?'rgba(0,207,255,.65)':'rgba(159,216,255,.35)';x.lineWidth=1.4;x.beginPath();
+  drops.forEach(d=>{x.moveTo(d.x,d.y);x.lineTo(d.x+(windy?7:2),d.y+d.l);d.y+=d.s*(rainy?2.2:0.7);d.x+=windy?2.4:0.4;if(d.y>cv.height){d.y=-20;d.x=Math.random()*cv.width}});
+  x.stroke();window._fx=requestAnimationFrame(tick);})();}
+async function search(){const q=$('q').value.trim();if(!q)return;
+ const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name='+encodeURIComponent(q)).then(x=>x.json());
+ $('results').innerHTML='<div class="card">'+((r.results||[]).map((p,i)=>`<p><button data-i="${i}">${esc(p.name)}, ${esc(p.admin1||'')} ${esc(p.country||'')}</button></p>`).join('')||t('noCity'))+'</div>';
+ document.querySelectorAll('#results button').forEach(b=>b.onclick=()=>{place=r.results[+b.dataset.i];localStorage.setItem('zw_place',JSON.stringify(place));$('results').innerHTML='';load();});}
+$('go').onclick=search;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+$('refresh').onclick=load;
+$('simpleBtn').onclick=()=>{simple=!simple;document.body.classList.toggle('simple',simple);localStorage.setItem('zw_simple',simple?'1':'0');};
+$('favBtn').onclick=()=>{let s=JSON.parse(localStorage.getItem('zw_favs')||'[]');if(!s.find(f=>f.name===place.name)){s.push(place);localStorage.setItem('zw_favs',JSON.stringify(s));drawFavs();alert(place.name+t('saved'));}};
+$('shareBtn').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'ZaquiWeather',text:lastShare});else{await navigator.clipboard.writeText(lastShare);alert(t('copied'));}}catch(e){}};
+drawLangScreen();applyLang();drawFavs();load();setInterval(load,15*60*1000);
+</script></body></html>
